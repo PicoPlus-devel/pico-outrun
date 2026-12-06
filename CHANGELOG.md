@@ -5,6 +5,11 @@ Cannonball engine.
 
 # Changelog
 
+## Next release
+
+- **Adafruit Fruit Jam Touch Deck.** The game now runs on an Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) display instead of a monitor, with sound from the speaker or the headphone jack of the Fruit Jam. See [Fruit Jam Touch Deck](https://github.com/PicoPlus-devel/pico-outrun#fruit-jam-touch-deck) in the readme.
+- **USB controllers.** A USB controller that briefly stopped responding stayed unresponsive until it was plugged in again. It now recovers by itself.
+
 ## v0.7_bl
 
 This version is built for [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) only, and is included in its SD-card archive. It has no release of its own: without pico-bootLoader, keep using v0.7.
@@ -84,6 +89,7 @@ is on screen.
 | Board | File |
 | --- | --- |
 | Adafruit Fruit Jam | `picoOutRun_AdafruitFruitJam_arm_piousb.uf2` |
+| Adafruit Fruit Jam with the Fruit Jam Touch Deck | `picoOutRun_AdafruitFruitJamTouchDeck_arm_piousb.uf2` |
 | Pimoroni Pico Plus 2 with Adafruit DVI and microSD breakouts, or on the PicoNES PCB (v2.6 or v2.8) | `picoOutRun_AdafruitDVISD_pico2_arm.uf2` |
 | Murmulator M2 | `picoOutRun_MurmulatorM2_arm.uf2` |
 | Adafruit Feather RP2350 with HSTX port and TLV320DAC3100 | `picoOutRun_AdafruitFeatherRP2350_TLV320DAC3100_arm_piousb.uf2` |
