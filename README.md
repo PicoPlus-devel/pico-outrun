@@ -184,6 +184,8 @@ Use this software at your own risk. I am not responsible in any way for damage t
 
 ## Fruit Jam Touch Deck
 
+<img src="docs/images/TouchDeck.jpg" width="400" alt="The Fruit Jam Touch Deck 2.8-inch display (Rev A) on a Fruit Jam">
+
 The [Adafruit Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) is a 320 x 240 display that plugs onto the Fruit Jam and is used instead of a monitor. There is no HDMI output. Flash `picoOutRun_AdafruitFruitJamTouchDeck_arm_piousb.uf2` instead of the Fruit Jam binary.
 
 - The picture is shown as on a monitor, one pixel of the game to one pixel of the display.
