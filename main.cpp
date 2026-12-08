@@ -536,11 +536,7 @@ static void processPerFrame(void)
     outrun_audio_vu_feed(); // core0 only - see port/audio.cpp
 
     nespad_read_start();
-#if HSTX
-    uint32_t frame = hstx_getframecounter();
-#else
-    uint32_t frame = dvi_->getFrameCounter();
-#endif
+    uint32_t frame = Frens::Video::frameCount();
     Frens::blinkLed((frame >> 5) & 1);
     nespad_read_finish();
 
