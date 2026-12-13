@@ -2,6 +2,7 @@
 
 pico-outrun is a port of the arcade game OutRun to RP2350 boards with PSRAM, based on the
 Cannonball engine.
+Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 # Changelog
 
