@@ -1,5 +1,7 @@
 # pico-outRun
 
+**v0.8** adds support for the Adafruit Fruit Jam Touch Deck, extends the volume setting to more boards, and lets USB controllers recover by themselves when they briefly stop responding.
+
 pico-outrun is a port of the arcade game OutRun to RP2350 boards with PSRAM, based on the
 Cannonball engine.
 Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
