@@ -129,7 +129,7 @@ int8_t g_settings_visibility_outrun[MOPT_COUNT] = {
     [MOPT_FONT_COLOR] = 0,
     [MOPT_FONT_BACK_COLOR] = 0,
     [MOPT_FRUITJAM_VUMETER] = ENABLE_VU_METER,
-    [MOPT_FRUITJAM_VOLUME_CONTROL] = ENABLE_VU_METER,
+    [MOPT_VOLUME_CONTROL] = FRENS_VOLUME_CONTROL,
     [MOPT_DMG_PALETTE] = 0,             // Game Boy
     [MOPT_BORDER_MODE] = 0,             // Game Boy
     [MOPT_RAPID_FIRE_ON_A] = 0,
@@ -741,9 +741,8 @@ int main()
     g_settings_visibility = g_settings_visibility_outrun;
     g_available_screen_modes = g_available_screen_modes_outrun;
     scaleMode8_7_ = Frens::applyScreenMode(settings.screenMode);
-    // Apply the saved DAC volume now; otherwise it only takes effect after the
-    // settings menu has been opened and closed. No-op without a TLV320.
-    EXT_AUDIO_SETVOLUME(settings.fruitjamVolumeLevel);
+    // The saved volume, on the DAC or the PWM output (initAll() sets it as well).
+    Frens::setVolume(settings.volumeLevel);
 
     /* Flash first, then the romset on the SD card. This is the right point in
      * the sequence: initAll has brought up PSRAM, the SD card and the display,
