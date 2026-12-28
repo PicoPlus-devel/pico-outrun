@@ -13,7 +13,7 @@ Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 - **Settings.** The settings open in a panel, and the game stays visible behind it. The controller test and USB drive mode have a new look as well, and *System info* shows the version, the board and the free space.
 - **Select button.** When the game data is not on the SD card, Select now opens the settings, where you find USB drive mode. During the game, Select+Start still opens them.
 - **Themes.** Choose Dark, Light or NES grey with *Theme* in the settings menu.
-- **Splash screen.** A new splash screen, with a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
+- **Splash screen.** A new splash screen, with a game playing on the arcade cabinet, a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
 - **Button clicks.** With *Button clicks* in the settings menu, a short click is heard when a button is pressed in the settings. It is off by default.
 - **Sound.** The music and the engine now stop while the settings are open and continue afterwards. The button clicks and the tune of *Volume* can then be heard.
 - **Frame rate.** The numbers are easier to read, and no part of them stays on the screen after changing the screen mode or switching them off.

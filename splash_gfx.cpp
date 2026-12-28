@@ -15,6 +15,7 @@ void splashPage(MenuGfx::Splash &page)
         {nullptr, "@adafruit"},
     };
     page.picture = &splashPicture;
+    page.clip = &splashPictureClip;
     page.title = "Pico-OutRun";
     page.subtitle = "OutRun arcade port";
     page.credits = credits;
