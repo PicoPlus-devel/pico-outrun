@@ -1,6 +1,6 @@
 # pico-outRun
 
-**v0.8** adds support for the Adafruit Fruit Jam Touch Deck, extends the volume setting to more boards, and lets USB controllers recover by themselves when they briefly stop responding.
+**v0.9** adds a graphical menu, with settings that open over the running game, three color themes and a splash screen with a tune.
 
 pico-outrun is a port of the arcade game OutRun to RP2350 boards with PSRAM, based on the
 Cannonball engine.
@@ -8,21 +8,23 @@ Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 # Changelog
 
+## v0.9
+
+- **Settings.** The settings open in a panel, and the game stays visible behind it. The controller test and USB drive mode have a new look as well, and *System info* shows the version, the board and the free space.
+- **Select button.** When the game data is not on the SD card, Select now opens the settings, where you find USB drive mode. During the game, Select+Start still opens them.
+- **Themes.** Choose Dark, Light or NES grey with *Theme* in the settings menu.
+- **Splash screen.** A new splash screen, with a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
+- **Button clicks.** With *Button clicks* in the settings menu, a short click is heard when a button is pressed in the settings. It is off by default.
+- **Loading.** The screens shown while the game data is prepared, or when it is missing, have a new look.
+
+See [Graphical menu](https://github.com/PicoPlus-devel/pico-outrun#graphical-menu).
+
 ## v0.8
 
 - **Adafruit Fruit Jam Touch Deck.** The game now runs on an Adafruit Fruit Jam with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) display instead of a monitor, with sound from the speaker or the headphone jack of the Fruit Jam. See [Fruit Jam Touch Deck](https://github.com/PicoPlus-devel/pico-outrun#fruit-jam-touch-deck) in the readme.
 - **USB controllers.** A USB controller that briefly stopped responding stayed unresponsive until it was plugged in again. It now recovers by itself.
 - **Volume.** *Fruit Jam Volume Control* in the settings menu is now called *Volume* and also sets the level of the Feather RP2350 with the TLV320DAC3100 and the audio jack of the Olimex RP2040-PICO-PC. A short tune plays while it is selected, so you can hear the level.
 - Includes the changes of v0.7_bl (see [HISTORY.md](https://github.com/PicoPlus-devel/pico-outrun/blob/main/HISTORY.md)), which so far were only in pico-bootLoader's SD-card archive.
-
-## v0.7
-
-- **Pico Computer 3.** The game now runs on the [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3): HDMI, sound through HDMI or the audio jack, USB controllers, 8 MB of PSRAM, and NES or SNES controllers and a Wii Classic controller on the I/O header. The pin assignment may still change. See [Supported hardware](https://github.com/PicoPlus-devel/pico-outrun#supported-hardware). Thanks to javavi.
-- **PCB for the Waveshare RP2350-PiZero.** The game now runs on a PCB for the Waveshare RP2350-PiZero, designed by szuping: HDMI, sound through HDMI or the audio jack, a USB controller on the PIO-USB port, NES and SNES controller ports, and a socket for an ESP32 module that connects Bluetooth controllers through [BlueRetro](https://github.com/darthcloud/blueretro). An 8 MB PSRAM chip must be soldered onto the RP2350-PiZero. The PCB design is not yet available. See [PCB with Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) in the pico-infonesPlus readme. **Known issue:** on this board, some TVs and monitors lose the picture for a few seconds at a time during play; others show it without interruption. This is a limitation of the RP2350-PiZero at 384 MHz, the clock the game needs.
-- **No more picture drop-outs or flickering lines in DVI mode.** On boards with HSTX video, with *Display Mode* set to DVI, the picture could randomly drop out, and now and then a single line was shown shifted to the right for one frame.
-- **NES and SNES controllers on the controller ports are now read with the same timing as a real console**, on all boards. Thanks to javavi.
-- Under pico-bootLoader, the settings menu entry that goes back to the bootloader is now called **Return to boot loader**.
-- **Pico Computer 3** (updated 15 November 2026): the NES and SNES controllers on the I/O header moved to other pins. See [Pico Computer 3](https://github.com/PicoPlus-devel/pico-infonesPlus#pico-computer-3) in the pico-infonesPlus readme for the new pins, and download `picoOutRun_PicoComputer3_arm.uf2` again.
 
 ## previous changes
 

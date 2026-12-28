@@ -6,8 +6,8 @@
  * up the clocks, the settings menu, input, and the loading and error screens.
  *
  * Deliberately different from the sibling emulators, and it stays that way:
- *   - no ROM browser. menu() is never called; only the in-game settings menu
- *     (SELECT + START) is used.
+ *   - no ROM browser. menu() is never called; only the settings menu (SELECT +
+ *     START, or SELECT alone without a game) is used.
  *   - a missing/unmountable SD card is NOT fatal on its own. Settings simply
  *     fall back to defaults - and if the game data has been flashed, which is
  *     the normal case, nothing else on the card is needed either.
@@ -31,6 +31,7 @@
 // pico-bootLoader attract mode may start this application when its set is on the card,
 // on a board with PSRAM (bootloader builds only, see pico_shared/attract.h).
 FRENS_ATTRACT_DIRS_PSRAM("/roms/ORUN");
+#include "arcade_ui.h"
 #include "gamepad.h"
 #include "menu.h"
 #include "menu_settings.h"
@@ -89,8 +90,7 @@ FRENS_ATTRACT_DIRS_PSRAM("/roms/ORUN");
 static uint32_t CPUFreqKHz = OUTRUN_CLOCKFREQ_KHZ;
 
 // OUTRUN_WIDTH / OUTRUN_HEIGHT / OUTRUN_YOFFSET, the framebuffer line accessor
-// and the RGB packer all come from port/outrun_screen.hpp, which the error and
-// progress screens share with this file.
+// and the RGB packer all come from port/outrun_screen.hpp.
 
 // Margins are a PicoDVI line-buffer concept and are forced to 0 when a
 // framebuffer is in use; pass 0 explicitly so the intent is visible.
@@ -115,7 +115,7 @@ static uint32_t CPUFreqKHz = OUTRUN_CLOCKFREQ_KHZ;
 // ---------------------------------------------------------------------------
 int8_t g_settings_visibility_outrun[MOPT_COUNT] = {
     [MOPT_EXIT_GAME] = -1,               // nowhere to exit to: there is no ROM browser
-    [MOPT_RESET_GAME] = 1,
+    [MOPT_RESET_GAME] = 1,               // only while the game runs, see processPerFrame()
     [MOPT_REBOOT_TO_LOADER] = BOOTLOADER_BUILD, // bootloader builds only; Phase 2, not verified
     [MOPT_SAVE_RESTORE_STATE] = -1,      // no save states
     [MOPT_SCREENMODE] = 1,
@@ -126,8 +126,8 @@ int8_t g_settings_visibility_outrun[MOPT_COUNT] = {
     [MOPT_FRAMESKIP] = 0,
     [MOPT_DISPLAY_MODE] =  HSTX && ENABLEDVI,
     [MOPT_EXTERNAL_AUDIO] = EXT_AUDIO_IS_ENABLED,
-    [MOPT_FONT_COLOR] = 0,
-    [MOPT_FONT_BACK_COLOR] = 0,
+    [MOPT_FONT_COLOR] = 1,
+    [MOPT_FONT_BACK_COLOR] = 1,
     [MOPT_FRUITJAM_VUMETER] = ENABLE_VU_METER,
     [MOPT_VOLUME_CONTROL] = FRENS_VOLUME_CONTROL,
     [MOPT_DMG_PALETTE] = 0,             // Game Boy
@@ -150,6 +150,14 @@ int8_t g_settings_visibility_outrun[MOPT_COUNT] = {
     [MOPT_MENU_OVERSCAN] = 0,           // shown regardless: menu.cpp lists it below the menu colors
     [MOPT_GENESIS_PAD] = 0,             // Genesis
     [MOPT_NES_PALETTE] = 0,             // NES
+    [MOPT_BUTTON_LAYOUT] = 0,
+    [MOPT_TATE_MODE] = 0,               // the game is horizontal
+    [MOPT_DISABLE_PSRAM] = 0,           // the game needs it
+    [MOPT_DATE_TIME] = 0,               // ROM browser only
+    [MOPT_TEAR_FREE] = 0,
+    [MOPT_REBOOT] = 0,                  // shown regardless
+    [MOPT_BOX_ART] = 0,                 // ROM browser only
+    [MOPT_MENU_TUNE] = 1,               // no ROM browser that offers it
 };
 
 const uint8_t g_available_screen_modes_outrun[] = {
@@ -252,145 +260,129 @@ static void draw_tile_page(uint32_t first_tile)
 }
 
 // ---------------------------------------------------------------------------
-// The loading and error screens, drawn before the engine starts.
-//
-// Both use the 30-column window of port/outrun_screen.hpp, which is the only
-// span visible in BOTH screen modes - so nothing has to be re-laid-out when the
-// user changes the mode from the settings menu.
+// The loading and error screens, drawn before the engine starts: pico_shared's
+// pages (arcade_ui.h), in the graphical menu's look. They fill the picture, of
+// which the 8:7 modes show a part, so they stand in a 1:1 mode; main() applies
+// the mode of the settings when the game starts.
 // ---------------------------------------------------------------------------
-#define SCR_BG outrun_rgb(0, 0, 0)
-#define SCR_FG outrun_rgb(200, 200, 200)
-#define SCR_HI outrun_rgb(255, 176, 0)   // OutRun amber
-#define SCR_FILE outrun_rgb(255, 255, 255)
+#define PROGRAM "picoOutRun"
 
 // Passed to outrun_data_init() and called as each ROM file is read and each
-// region decoded. Repaints only the rows that change, so it costs nothing.
+// region decoded, with the number of steps done.
 static void loading_progress(int step, int steps, const char *what)
 {
-    static bool painted;
-    if (!painted)
-    {
-        painted = true;
-        outrun_screen_clear(SCR_BG);
-        outrun_screen_text(-1, 1, "picoOutRun", SCR_HI, SCR_BG);
-        outrun_screen_text(0, 4, "Building game data from the", SCR_FG, SCR_BG);
-        outrun_screen_text(0, 5, "romset on the SD card.", SCR_FG, SCR_BG);
-    }
-
-    const int pct = (steps > 0) ? (step * 100) / steps : 0;
-    outrun_screen_bar(8, pct, SCR_HI, SCR_BG);
-
-    /* Padded to the full window width so the previous, longer label is erased
-     * rather than left showing through. The label already carries the file
-     * count - see io_on_file in port/outrun_sdload.cpp. */
-    char line[OUTRUN_TEXT_COLS + 1];
-    snprintf(line, sizeof(line), "%-*s", OUTRUN_TEXT_COLS, what ? what : "");
-    outrun_screen_text(0, 10, line, SCR_FILE, SCR_BG);
+    (void)what; // the file or region: the error screen names the bad ones
+    static bool painted = false;
+    const ArcadeUi::Drawing d;
+    if (!d)
+        return;
+    MenuGfx::Progress p = {"Building the game data", "OutRun", (uint32_t)step, (uint32_t)steps, false,
+                           "from the ROM set on the SD card"};
+    p.count = true;
+    MenuGfx::drawProgress(p, !painted);
+    painted = true;
 }
 
-// Says what is wrong and what to do about it. Everything here has to fit 30
-// columns; the reason block is rows 3..9 and the remedy block rows 11..20.
+// Says what is wrong and what to do about it: the reason in rows 3 to 11, the
+// remedy below.
+static const char NO_DATA_MORE[] = ", with USB drive mode"; // after "SELECT Settings"
 static void draw_error_screen(void)
 {
-    char buf[OUTRUN_TEXT_COLS + 1];
+    char buf[48];
     int row = 3;
 
-    outrun_screen_clear(SCR_BG);
-    outrun_screen_text(-1, 1, "picoOutRun", SCR_HI, SCR_BG);
+    ArcadeUi::page(PROGRAM);
+    ArcadeUi::settingsLine(NO_DATA_MORE);
 
     switch (outrun_data_error())
     {
     case OUTRUN_DATA_ERR_NO_PSRAM:
-        outrun_screen_text(0, row++, "This board has no PSRAM.", SCR_HI, SCR_BG);
-        outrun_screen_text(0, row++, "picoOutRun cannot run on it.", SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, "This board has no PSRAM.", MenuGfx::WARN);
+        ArcadeUi::text(1, row++, "picoOutRun cannot run on it.", MenuGfx::TEXT);
         break;
 
     case OUTRUN_DATA_ERR_NO_SD:
-        outrun_screen_text(0, row++, "No game data, no SD card.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "No game data, no SD card.", MenuGfx::WARN);
         break;
 
     case OUTRUN_DATA_ERR_NO_ROMS:
-        outrun_screen_text(0, row++, "No game data.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "No game data.", MenuGfx::WARN);
         row++;
-        outrun_screen_text(0, row++, "No OutRun ROM files were", SCR_FG, SCR_BG);
-        outrun_screen_text(0, row++, "found in", SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, "No OutRun ROM files were found in", MenuGfx::TEXT);
         snprintf(buf, sizeof(buf), "  %s", outrun_data_romdir());
-        outrun_screen_text(0, row++, buf, SCR_FILE, SCR_BG);
+        ArcadeUi::text(1, row++, buf, MenuGfx::FOLDER);
         break;
 
     case OUTRUN_DATA_ERR_MISSING:
-        outrun_screen_text(0, row++, "Incomplete romset.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "Incomplete romset.", MenuGfx::WARN);
         row++;
         snprintf(buf, sizeof(buf), "%d of %d ROM files missing:", outrun_data_bad_file_count(),
                  OUTRUN_PACK_FILE_COUNT);
-        outrun_screen_text(0, row++, buf, SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, buf, MenuGfx::TEXT);
         for (int i = 0; i < OUTRUN_DATA_MAX_BAD_FILES && outrun_data_bad_file(i); i++)
         {
             snprintf(buf, sizeof(buf), "  %s", outrun_data_bad_file(i));
-            outrun_screen_text(0, row++, buf, SCR_FILE, SCR_BG);
+            ArcadeUi::text(1, row++, buf, MenuGfx::FOLDER);
         }
         if (outrun_data_bad_file_count() > OUTRUN_DATA_MAX_BAD_FILES)
         {
             snprintf(buf, sizeof(buf), "  ...and %d more",
                      outrun_data_bad_file_count() - OUTRUN_DATA_MAX_BAD_FILES);
-            outrun_screen_text(0, row++, buf, SCR_FG, SCR_BG);
+            ArcadeUi::text(1, row++, buf, MenuGfx::TEXT);
         }
         break;
 
     case OUTRUN_DATA_ERR_BAD_CRC:
-        outrun_screen_text(0, row++, "Wrong or corrupt ROMs.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "Wrong or corrupt ROMs.", MenuGfx::WARN);
         row++;
-        outrun_screen_text(0, row++, "Checksum failed on:", SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, "Checksum failed on:", MenuGfx::TEXT);
         for (int i = 0; i < OUTRUN_DATA_MAX_BAD_FILES && outrun_data_bad_file(i); i++)
         {
             snprintf(buf, sizeof(buf), "  %s", outrun_data_bad_file(i));
-            outrun_screen_text(0, row++, buf, SCR_FILE, SCR_BG);
+            ArcadeUi::text(1, row++, buf, MenuGfx::FOLDER);
         }
-        outrun_screen_text(0, row++, "Use the MAME \"outrun\"", SCR_FG, SCR_BG);
-        outrun_screen_text(0, row++, "revision B parent set.", SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, "Use the MAME \"outrun\"", MenuGfx::TEXT);
+        ArcadeUi::text(1, row++, "revision B parent set.", MenuGfx::TEXT);
         break;
 
     case OUTRUN_DATA_ERR_READ:
-        outrun_screen_text(0, row++, "SD card read error.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "SD card read error.", MenuGfx::WARN);
         row++;
         snprintf(buf, sizeof(buf), "FatFs error %d on:", outrun_data_error_detail());
-        outrun_screen_text(0, row++, buf, SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, buf, MenuGfx::TEXT);
         if (outrun_data_bad_file(0))
         {
             snprintf(buf, sizeof(buf), "  %s", outrun_data_bad_file(0));
-            outrun_screen_text(0, row++, buf, SCR_FILE, SCR_BG);
+            ArcadeUi::text(1, row++, buf, MenuGfx::FOLDER);
         }
-        outrun_screen_text(0, row++, "Reseat the card and reset.", SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, "Reseat the card and reset.", MenuGfx::TEXT);
         break;
 
     case OUTRUN_DATA_ERR_NO_MEMORY:
-        outrun_screen_text(0, row++, "Not enough free PSRAM to", SCR_HI, SCR_BG);
-        outrun_screen_text(0, row++, "build the game data here.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "Not enough free PSRAM to", MenuGfx::WARN);
+        ArcadeUi::text(1, row++, "build the game data here.", MenuGfx::WARN);
         row++;
         snprintf(buf, sizeof(buf), "%d KB short.", outrun_data_error_detail());
-        outrun_screen_text(0, row++, buf, SCR_FG, SCR_BG);
+        ArcadeUi::text(1, row++, buf, MenuGfx::TEXT);
         break;
 
     default:
-        outrun_screen_text(0, row++, "No game data.", SCR_HI, SCR_BG);
+        ArcadeUi::text(1, row++, "No game data.", MenuGfx::WARN);
         break;
     }
 
     /* The remedies. Both routes need the user's own romset, which is never
      * shipped with the port. */
-    row = 12;
-    outrun_screen_text(0, row++, "Supply the OutRun rev B", SCR_FG, SCR_BG);
-    outrun_screen_text(0, row++, "romset yourself, either by:", SCR_FG, SCR_BG);
+    row = 13;
+    ArcadeUi::text(1, row++, "Supply the OutRun rev B", MenuGfx::TEXT);
+    ArcadeUi::text(1, row++, "romset yourself, either by:", MenuGfx::TEXT);
     row++;
-    outrun_screen_text(0, row++, "1) copying the ROM files,", SCR_FG, SCR_BG);
-    outrun_screen_text(0, row++, "   unzipped, to /roms/ORUN", SCR_FG, SCR_BG);
-    outrun_screen_text(0, row++, "   on the SD card, or", SCR_FG, SCR_BG);
-    outrun_screen_text(0, row++, "2) building outrun-data.uf2", SCR_FG, SCR_BG);
-    outrun_screen_text(0, row++, "   with tools/mkoutrundata.sh", SCR_FG, SCR_BG);
-    outrun_screen_text(0, row++, "   and flashing it.", SCR_FG, SCR_BG);
-
-    outrun_screen_text(0, 25, "SELECT+START opens settings,", SCR_HI, SCR_BG);
-    outrun_screen_text(0, 26, "which can enter USB drive mode.", SCR_HI, SCR_BG);
+    ArcadeUi::text(1, row++, "1) copying the ROM files,", MenuGfx::TEXT);
+    ArcadeUi::text(1, row++, "   unzipped, to /roms/ORUN", MenuGfx::TEXT);
+    ArcadeUi::text(1, row++, "   on the SD card, or", MenuGfx::TEXT);
+    ArcadeUi::text(1, row++, "2) building outrun-data.uf2", MenuGfx::TEXT);
+    ArcadeUi::text(1, row++, "   with tools/mkoutrundata.sh", MenuGfx::TEXT);
+    ArcadeUi::text(1, row++, "   and flashing it.", MenuGfx::TEXT);
 }
 
 // ---------------------------------------------------------------------------
@@ -584,6 +576,21 @@ static void processPerFrame(void)
         showSettings = true;
     }
 
+    /* Without a game, SELECT pressed and let go alone opens it as well, as in
+     * the other emulators' lists. */
+    static bool selectAlone = false;
+    if (buttons == io::GamePadState::Button::SELECT)
+    {
+        if (pressed)
+            selectAlone = true;
+    }
+    else
+    {
+        if (!engineRunning && selectAlone && !buttons)
+            showSettings = true;
+        selectAlone = false;
+    }
+
     bool repaint = false;
 
     if (showSettings)
@@ -597,8 +604,10 @@ static void processPerFrame(void)
             input.init();
         }
 
+        g_settings_visibility_outrun[MOPT_RESET_GAME] = engineRunning ? 1 : -1;
         int rval = showSettingsMenu(true);
-        prevButtons = 0;
+        prevButtons = ~0u; // held ones do not count
+        selectAlone = false;
 #if WII_PIN_SDA >= 0 and WII_PIN_SCL >= 0
         // The menu polls the pad itself, up to the frame it closed on.
         wiiLastPollUs = Frens::time_us();
@@ -614,7 +623,7 @@ static void processPerFrame(void)
         FrensSettings::savesettings();
 
         // The menu can change screen mode; pico_shared needs this re-applied.
-        scaleMode8_7_ = Frens::applyScreenMode(settings.screenMode);
+        scaleMode8_7_ = Frens::applyScreenMode(engineRunning ? settings.screenMode : ScreenMode::NOSCANLINE_1_1);
 
         if (engineRunning)
         {
@@ -642,6 +651,8 @@ static void processPerFrame(void)
         outrun_engine_tick();
         return;
     }
+    if (!haveData)
+        ArcadeUi::settingsLine(NO_DATA_MORE);
 
     if (haveData && (pressed & io::GamePadState::Button::RIGHT))
     {
@@ -740,14 +751,15 @@ int main()
     strcpy(settings.currentDir, "/roms/arcade");
     g_settings_visibility = g_settings_visibility_outrun;
     g_available_screen_modes = g_available_screen_modes_outrun;
-    scaleMode8_7_ = Frens::applyScreenMode(settings.screenMode);
+    // The splash screen and the pages; the game's mode follows when it starts.
+    scaleMode8_7_ = Frens::applyScreenMode(ScreenMode::NOSCANLINE_1_1);
     // The saved volume, on the DAC or the PWM output (initAll() sets it as well).
     Frens::setVolume(settings.volumeLevel);
 
     /* Flash first, then the romset on the SD card. This is the right point in
      * the sequence: initAll has brought up PSRAM, the SD card and the display,
-     * and the screen mode has been applied - so the progress and error screens
-     * can both be drawn from here on. */
+     * so the splash, progress and error screens can be drawn from here on. */
+    ArcadeUi::splash(); // it stays until the game or a page takes its place
     haveData = outrun_data_init(ROMDIR, sdOk, loading_progress);
     if (haveData)
     {
@@ -757,6 +769,13 @@ int main()
                                                                 : "PSRAM, built from the SD card");
         Frens::dumpHeapStats("before engine init");
         engineRunning = outrun_engine_init();
+        if (engineRunning)
+        {
+            // black first: the splash screen would show in the game's mode
+            for (int y = 0; y < SCREENHEIGHT; y++)
+                memset(outrun_fb_line(y), 0, SCREENWIDTH * sizeof(uint16_t));
+            scaleMode8_7_ = Frens::applyScreenMode(settings.screenMode);
+        }
         Frens::dumpHeapStats("after engine init");
         if (!engineRunning)
         {
