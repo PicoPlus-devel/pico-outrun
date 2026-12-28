@@ -15,6 +15,8 @@ Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 - **Themes.** Choose Dark, Light or NES grey with *Theme* in the settings menu.
 - **Splash screen.** A new splash screen, with a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
 - **Button clicks.** With *Button clicks* in the settings menu, a short click is heard when a button is pressed in the settings. It is off by default.
+- **Sound.** The music and the engine now stop while the settings are open and continue afterwards. The button clicks and the tune of *Volume* can then be heard.
+- **Frame rate.** The numbers are easier to read, and no part of them stays on the screen after changing the screen mode or switching them off.
 - **Loading.** The screens shown while the game data is prepared, or when it is missing, have a new look.
 
 See [Graphical menu](https://github.com/PicoPlus-devel/pico-outrun#graphical-menu).

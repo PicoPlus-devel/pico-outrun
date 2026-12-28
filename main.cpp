@@ -605,6 +605,7 @@ static void processPerFrame(void)
         }
 
         g_settings_visibility_outrun[MOPT_RESET_GAME] = engineRunning ? 1 : -1;
+        outrun_audio_pause(true); // the menu writes its own sounds to the same output
         int rval = showSettingsMenu(true);
         prevButtons = ~0u; // held ones do not count
         selectAlone = false;
@@ -631,8 +632,9 @@ static void processPerFrame(void)
             {
                 outrun_engine_reset();
             }
-            // The engine repaints the whole frame on its next render, so there
-            // is nothing to restore here.
+            // The engine repaints the image on its next render, but not the
+            // bands around it, where the frame rate is shown.
+            outrun_blank_bands();
         }
         else
         {
@@ -644,6 +646,7 @@ static void processPerFrame(void)
             printf("Rebooting due to missing data...\n");
             watchdog_reboot(0, 0, 0);
         }
+        outrun_audio_pause(false);
     }
 
     if (engineRunning)

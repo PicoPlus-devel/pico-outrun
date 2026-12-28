@@ -24,6 +24,13 @@ void outrun_audio_vu_feed(void);
  * PicoDVI path has no equivalent spare-cycle hook. */
 void outrun_audio_start_core1(void);
 
+/* Stops the sound chain and returns when core1 has left it; false lets it go on
+ * where it was. While the settings menu is open: the menu writes its own sounds
+ * (the button clicks, the Volume tune) to the same sink from core0, and two
+ * cores must not write to it at once. It also keeps core1 out of the sound
+ * engine while Reset Game initialises that. */
+void outrun_audio_pause(bool pause);
+
 /* Diagnostics, reset on each read. `pushed` should settle at the sample rate
  * (44100/s); `starved` climbing is the sink running dry, which is what bad
  * sound sounds like. */

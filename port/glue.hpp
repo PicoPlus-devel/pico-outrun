@@ -20,3 +20,8 @@ void outrun_engine_reset(void);
  * already computes; outrun_fps_overlay() paints them if the setting is on. */
 void outrun_fps_set(unsigned long loop_fps, unsigned long drawn_fps);
 void outrun_fps_overlay(void);
+
+/* Blanks the 8 lines above and below the image, which the engine never draws.
+ * After the settings menu: Show FPS or the screen mode may have changed, and
+ * the overlay of before would stay there. */
+void outrun_blank_bands(void);
