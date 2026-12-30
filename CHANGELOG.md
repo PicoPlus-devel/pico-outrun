@@ -10,6 +10,8 @@ Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck.
 
 ## v0.9
 
+<img src="https://github.com/PicoPlus-devel/pico-outrun/raw/main/docs/screenshots/graphical-menu.png" alt="The splash screen, the settings over a running game, the settings of the menu and a message in the Light theme">
+
 - **Settings.** The settings open in a panel, and the game stays visible behind it. The controller test and USB drive mode have a new look as well, and *System info* shows the version, the board and the free space. Changes are saved when the settings are closed.
 - **Select button.** When the game data is not on the SD card, Select now opens the settings, where you find USB drive mode. During the game, Select+Start still opens them.
 - **Themes.** Choose Dark, Light or NES grey with *Theme* in the settings menu.
