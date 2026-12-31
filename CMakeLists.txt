@@ -143,7 +143,6 @@ set(OUTRUN_PORT_SRC
     # against Cannonball's own decoders, and so covers the firmware too.
     port/outrun_pack.c
     port/outrun_sdload.cpp
-    port/outrun_screen.cpp
     port/config.cpp
     port/romloader.cpp
     port/render.cpp
@@ -156,6 +155,8 @@ set(OUTRUN_PORT_SRC
 add_executable(${projectname}
     main.cpp
     splash.cpp
+    splash_gfx.cpp
+    pico_shared/arcade_ui.cpp
     ${OUTRUN_PORT_SRC}
     ${OUTRUN_ENGINE_SRC}
     DefaultSS444.c
@@ -411,6 +412,7 @@ target_include_directories(${projectname} PRIVATE
 
 add_subdirectory(pico_lib/dvi)
 add_subdirectory(pico_lib/util)
+set(FRENS_GFX_MENU 1) # the graphical menu, see pico_shared/menu_gfx.h
 add_subdirectory(pico_shared)
 add_subdirectory(tusb_xinput xinput_host)
 

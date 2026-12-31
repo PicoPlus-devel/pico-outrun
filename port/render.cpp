@@ -65,20 +65,25 @@ void RenderBase::set_shadow_intensity(float f)
     shadow_multi = (int)std::round(255.0f * f);
 }
 
+void outrun_blank_bands(void)
+{
+    for (int y = 0; y < SCREENHEIGHT; y++)
+    {
+        if (y < OUTRUN_YOFFSET || y >= SCREENHEIGHT - OUTRUN_YOFFSET)
+        {
+            memset(fb_line(y), 0, SCREENWIDTH * sizeof(uint16_t));
+        }
+    }
+}
+
 bool Render::init(int src_width, int src_height, int /*scale*/, int /*video_mode*/,
                   int /*scanlines*/)
 {
     this->src_width = src_width;
     this->src_height = src_height;
 
-    // Blank the letterbox once; draw_frame() never touches those lines again.
-    for (int y = 0; y < SCREENHEIGHT; y++)
-    {
-        if (y < OUTRUN_YOFFSET || y >= OUTRUN_YOFFSET + src_height)
-        {
-            memset(fb_line(y), 0, SCREENWIDTH * sizeof(uint16_t));
-        }
-    }
+    // draw_frame() never touches those lines again.
+    outrun_blank_bands();
     return true;
 }
 
@@ -133,13 +138,14 @@ void __not_in_flash_func(Render::draw_frame)(uint16_t *pixels)
  * letterbox lines above the 320x224 image, so it never overwrites the game.
  * ------------------------------------------------------------------------- */
 
+/* White on black, as in the other arcade ports. The digits fill the band from
+ * its first line, so black ones would run into the black above them. */
 #if HSTX
-#define FPS_FG 0      // black (RGB555)
-#define FPS_BG 0x7FFF // white (RGB555)
+#define FPS_FG 0x7FFF // RGB555
 #else
-#define FPS_FG 0     // black (RGB444)
-#define FPS_BG 0xFFF // white (RGB444)
+#define FPS_FG 0xFFF // RGB444
 #endif
+#define FPS_BG 0
 
 static char fps_text[8] = "--/--";
 static int fps_len = 5;
@@ -169,7 +175,8 @@ void outrun_fps_overlay(void)
      * of each source line - 252 pixels starting at x=34, stretched to 576 (see
      * convertScanBuffer12bppScaled16_7(34, 32, 288*2) on PicoDVI and the same
      * geometry in hstx.c) - so anything left of x=34 is simply not on screen.
-     * At x=5 the overlay was cut off in 8:7. */
+     * At x=5 the overlay was cut off in 8:7. As the position changes with the
+     * mode, main.cpp calls outrun_blank_bands() after the settings menu. */
     const int x0 = scaleMode8_7_ ? 40 : 5;
 
     /* The letterbox band above the image - drawing here costs the game nothing,

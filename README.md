@@ -1,7 +1,7 @@
 # pico-outrun
 
 > [!NOTE]
-> Version 0.7 is the current release. Binaries for the seven supported configurations are available on the [Releases](https://github.com/PicoPlus-devel/pico-outrun/releases) page.
+> Binaries for the supported configurations are available on the [Releases](https://github.com/PicoPlus-devel/pico-outrun/releases) page.
 
 **pico-outrun** is a port of the arcade game **OutRun** to RP2350-based microcontroller boards with PSRAM, with video and audio over HDMI. Besides HDMI, LCD screens are supported, starting with the [Fruit Jam Touch Deck](#fruit-jam-touch-deck). The game engine is [Cannonball](https://github.com/djyt/cannonball) by Chris White, in which the original 68000 and Z80 assembler has been rewritten in C++. This is therefore a native port rather than an arcade emulator: the code runs directly on the RP2350 and only the artwork, sound samples and level data come from the original ROMs.
 
@@ -32,7 +32,7 @@ All seven are RP2350 boards with 8 MB of PSRAM, which this port requires: a plai
 
 ## Getting started
 
-1. **Flash the game.** Download the `.uf2` for your board from the [Releases](https://github.com/PicoPlus-devel/pico-outrun/releases) page; the table under [Supported hardware](#supported-hardware) gives the file name for each board. Hold BOOTSEL, connect the board over USB, and copy the `.uf2` onto the `RP2350` drive that appears.
+1. **Flash the game.** Download the `.uf2` for your board from the [Releases](https://github.com/PicoPlus-devel/pico-outrun/releases) page; the possible configurations are listed under [Supported hardware](#supported-hardware), with the file name for each board and a link to the wiring instructions. Hold BOOTSEL, connect the board over USB, and copy the `.uf2` onto the `RP2350` drive that appears.
 2. **Prepare the SD card.** Format a microSD card as FAT32 (recommended) or exFAT.
 3. **Run `updateAll`.** Download `updateAll.exe` from the same Releases page and start it on a Windows 10 or 11 computer with the card inserted. Check under **SD card** that the card is selected, untick the sets that are not wanted — pico-outrun needs only **OutRun** — and select **Install**. `updateAll` takes `outrun.zip` from the folder chosen under **Zip folder**, or downloads it when it is not there, and writes the ROM set into `/roms/ORUN` under the file names the application expects. Windows may report that the program is not signed: select **More info**, then **Run anyway**. On Linux or macOS, use the Python version from [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader/tree/main/updateAll) instead: `python3 updateAll.py --core outrun --sd <path of the card>`. The ROM set is not part of this project, and holding the rights to it is the user's responsibility; [Game data](#game-data) describes how to use only a zip you already have, or how to copy the files by hand.
 4. **Run it.** Insert the card and power on the board. The application builds the game data from the ROM set in PSRAM, which takes a few seconds and shows a progress bar, and then starts the game in attract mode. Press **Start** to play.
@@ -42,6 +42,21 @@ With the ROM set on the SD card, the game data is prepared again every time the 
 ***
 
 ## Screenshots
+
+The [graphical menu](#graphical-menu) of the program:
+
+<table>
+  <tr>
+    <td><img width="250" alt="The splash screen, with an arcade cabinet and the credits" src="docs/screenshots/menu-splash.png" /></td>
+    <td><img width="250" alt="The settings menu over a running game" src="docs/screenshots/menu-settings.png" /></td>
+    <td><img width="250" alt="The settings for the sound and the menu" src="docs/screenshots/menu-settings2.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Splash screen</td>
+    <td align="center">Settings over the running game</td>
+    <td align="center">More settings</td>
+  </tr>
+</table>
 
 The game as the port draws it, at twice the original 320x224 resolution. On the board the picture is centred in the 320x240 display, with eight blank lines above and below it. The pictures were captured with the [host-side test harness](#host-side-test-harness), which runs the same engine and game data as the firmware.
 
@@ -129,7 +144,7 @@ Flash `outrun-data.uf2` the same way as the application, over BOOTSEL or with `p
 
 Each file is checked against its expected CRC with both methods, so an incomplete set, a corrupt file or a different revision is reported by name rather than producing a subtly incorrect image.
 
-If the game data is found neither in flash nor on the SD card, the application displays a screen describing what is missing and what to do about it — no PSRAM, no SD card, no ROMs in the directory it looked in, files missing from the set, or a CRC mismatch. The settings menu remains reachable with **Select + Start** from that screen, so [USB drive mode](#usb-drive-mode) can be used to put the ROM set on the card, and BOOTSEL mode can be entered without unplugging the board.
+If the game data is found neither in flash nor on the SD card, the application displays a screen describing what is missing and what to do about it — no PSRAM, no SD card, no ROMs in the directory it looked in, files missing from the set, or a CRC mismatch. **Select** opens the settings menu from that screen, so [USB drive mode](#usb-drive-mode) can be used to put the ROM set on the card, and BOOTSEL mode can be entered without unplugging the board.
 
 ***
 
@@ -257,11 +272,24 @@ Files can be added or removed later without taking the card out of the board; se
 
 ***
 
+## Graphical menu
+
+<img src="docs/screenshots/graphical-menu.png" alt="The splash screen, the settings over a running game, the settings of the menu and a message about the game files">
+
+- The settings and the messages have the same look, with the colors selected with **Theme** in the settings menu: *Dark*, *Light* or *NES grey*. The settings open in a panel; during a game, the game remains visible around and through it.
+- Changed settings are saved when the settings are closed, also when that is done with an entry such as *Reset Game*. **UNDO** takes back the changes made since the settings were opened, and **DEFAULT** restores the default values; SELECT goes to these two buttons. A change that restarts the board asks for confirmation first.
+- The monitor of the cabinet on the splash screen shows a title screen and a few seconds of the game, repeated for as long as the splash screen is shown.
+- A short tune is played with the splash screen, and the line under the title ends in a firework on its last chord. The game then starts. The tune starts 4 seconds after the video signal, because a monitor needs a few seconds before it shows a picture. Any button closes the splash screen and ends the tune. The tune can be turned off with **Startup tune** in the settings menu. The splash screen is not shown when the emulator is started from pico-bootLoader.
+- With **Button clicks** in the settings menu, a short click is heard when a button is pressed in the settings. It is off by default.
+- **System info** in the settings menu shows the version, the board the program was built for, a QR code that links to this repository, and the available space and size of the SD card, the flash memory, the internal SRAM and PSRAM.
+
+***
+
 ## USB drive mode
 
 The SD card can be handed to a computer as an ordinary USB mass storage device, so the ROM set can be copied onto it without moving the card to a card reader.
 
-Press **Select + Start** to open the settings menu, select **USB drive mode**, and connect the board's USB port to a computer. The card is unmounted and appears on the computer as a removable drive. Copy or delete files, then eject the drive on the computer: the card is remounted and the game resumes.
+Open the settings menu (**Select + Start** during the game, **Select** when the game data is missing), select **USB drive mode**, and connect the board's USB port to a computer. The card is unmounted and appears on the computer as a removable drive. Copy or delete files, then eject the drive on the computer: the card is remounted and the game resumes.
 
 **B** also leaves the screen. If no computer has claimed the drive within twenty seconds, it closes by itself.
 
@@ -307,9 +335,9 @@ See the [pico-infonesPlus README](https://github.com/PicoPlus-devel/pico-infones
 
 The machine is set to free play, so Start alone begins a game; the coin button is there for completeness.
 
-**Select + Start** opens the settings menu while the game keeps its state; leaving the menu returns to where you were. From there you can reset the game or change settings: screen mode (8:7 or 1:1, with or without scanlines) and scanline type, the frame rate display, display mode (HDMI or DVI), external audio on boards with an I2S audio output, board-specific options such as the volume of the speaker or audio jack on the Fruit Jam, the Feather RP2350 with the TLV320DAC3100 and the Olimex RP2040-PICO-PC (a short tune plays while it is selected) and the NeoPixel VU meter on the Fruit Jam, the controller test screen, [USB drive mode](#usb-drive-mode), BOOTSEL mode, and the overscan fix for the menus. Settings are remembered across restarts when an SD card is present.
+**Select + Start** opens the settings menu while the game keeps its state; leaving the menu returns to where you were. The sound of the game stops while the menu is open. From there you can reset the game or change settings: screen mode (8:7 or 1:1, with or without scanlines) and scanline type, the frame rate display, display mode (HDMI or DVI), external audio on boards with an I2S audio output, board-specific options such as the volume of the speaker or audio jack on the Fruit Jam, the Feather RP2350 with the TLV320DAC3100 and the Olimex RP2040-PICO-PC (a short tune plays while it is selected) and the NeoPixel VU meter on the Fruit Jam, the controller test screen, [USB drive mode](#usb-drive-mode), BOOTSEL mode, the [theme, startup tune and button clicks](#graphical-menu) of the menu, *System info*, and the overscan fix for the menus. Settings are remembered across restarts when an SD card is present.
 
-**Overscan fix in menu** is meant for TVs that cut off the edges of the picture: **Rows** leaves the top and bottom text rows of the settings menu blank, **Rows & columns** also leaves the first and last columns blank. The effect is shown while the setting is changed, and it applies to the settings menu only, not to the game picture. In the settings menu, press SELECT on any setting to jump straight to the SAVE/CANCEL/DEFAULT row. Changes are only applied when **SAVE** is selected.
+**Overscan fix in menu** is meant for TVs that cut off the edges of the picture: **Rows** leaves a margin at the top and bottom of the screen, **Rows & columns** also at the left and right. The effect is shown while the setting is changed, and it applies to the settings menu and the messages only, not to the game picture. Changes are saved when the menu is closed, see [Graphical menu](#graphical-menu).
 
 Entries that the sister projects offer are absent here because they have nothing to act on: there is no *Quit game* (there is no ROM browser to return to), no save states, no frame skip setting and no *Return to boot loader*.
 
@@ -344,6 +372,8 @@ Every configuration must be built with `-2`: this is an RP2350 project, and the 
 
 `bld.sh` deletes and recreates `build/` on every run. To iterate, configure once with `./bld.sh -m -c 8 -2` and then build with `make -j$(nproc) -C build`.
 
+The picture of the splash screen (`splash_picture.h`) is made from `assets/SplashPicture.png` with pico_shared's `tools/mkpicture8.py`. The moving picture on the cabinet's monitor is made by the same tool from frames of OutRun, captured with the host harness.
+
 ### Generating the game data image
 
 ```sh
@@ -368,7 +398,7 @@ python3 hosttest/ppm2png.py 'hosttest/out/game/*.ppm'
 
 The arguments are the data image, the number of frames to run (60 per second), how often to save one, and the output directory. `--start F` presses Start at frame F and `--accel F` holds the accelerator from frame F on. Without them the game stays in attract mode. These two runs produced the [screenshots](#screenshots).
 
-## Acknowledgements
+## Credits
 
 - [Cannonball](https://github.com/djyt/cannonball), the OutRun engine this port is built on, by **Chris White** and the Cannonball team.
 - The menu, HDMI driver, PSRAM allocator, SD card and controller code in [pico_shared](https://github.com/PicoPlus-devel/pico_shared) are shared with the sister projects listed at the top of this README.

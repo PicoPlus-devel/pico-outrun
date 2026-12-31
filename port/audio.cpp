@@ -87,15 +87,12 @@ static inline uint32_t ring_avail(void)
  * ------------------------------------------------------------------------- */
 
 static volatile bool core1_audio_enabled;
+static volatile bool core1_audio_paused; // outrun_audio_pause()
+static volatile bool core1_audio_busy;   // core1 is in core1_audio_task()
 static uint32_t core1_last_frame;
 
-static void OUTRUN_HOT(core1_audio_task)(void)
+static inline __attribute__((always_inline)) void core1_audio_step(void)
 {
-    if (!core1_audio_enabled)
-    {
-        return;
-    }
-
     /* Pace off the DMA-IRQ frame counter: a true 60 Hz source, and the only
      * clock here that does not depend on how fast core0 is rendering.
      *
@@ -130,6 +127,36 @@ static void OUTRUN_HOT(core1_audio_task)(void)
     osoundint.tick();    // run the ported Z80 sound program
     outrun_audio_frame(); // render YM2151 + SegaPCM and mix into the ring
     outrun_audio_pump();
+}
+
+static void OUTRUN_HOT(core1_audio_task)(void)
+{
+    core1_audio_busy = true;
+    __dmb();
+    if (core1_audio_enabled && !core1_audio_paused)
+    {
+        core1_audio_step();
+    }
+    __dmb();
+    core1_audio_busy = false;
+}
+
+void outrun_audio_pause(bool pause)
+{
+    if (pause)
+    {
+        core1_audio_paused = true;
+        __dmb();
+        while (core1_audio_busy) // at most the sound of one engine frame
+        {
+            tight_loop_contents();
+        }
+        return;
+    }
+    // The frames shown meanwhile are not made up for.
+    core1_last_frame = hstx_getframecounter() / ((config.fps >= 60) ? 1u : 2u);
+    __dmb();
+    core1_audio_paused = false;
 }
 
 void outrun_audio_start_core1(void)
