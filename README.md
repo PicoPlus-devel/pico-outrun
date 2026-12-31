@@ -32,7 +32,7 @@ All seven are RP2350 boards with 8 MB of PSRAM, which this port requires: a plai
 
 ## Getting started
 
-1. **Flash the game.** Download the `.uf2` for your board from the [Releases](https://github.com/PicoPlus-devel/pico-outrun/releases) page; the table under [Supported hardware](#supported-hardware) gives the file name for each board. Hold BOOTSEL, connect the board over USB, and copy the `.uf2` onto the `RP2350` drive that appears.
+1. **Flash the game.** Download the `.uf2` for your board from the [Releases](https://github.com/PicoPlus-devel/pico-outrun/releases) page; the possible configurations are listed under [Supported hardware](#supported-hardware), with the file name for each board and a link to the wiring instructions. Hold BOOTSEL, connect the board over USB, and copy the `.uf2` onto the `RP2350` drive that appears.
 2. **Prepare the SD card.** Format a microSD card as FAT32 (recommended) or exFAT.
 3. **Run `updateAll`.** Download `updateAll.exe` from the same Releases page and start it on a Windows 10 or 11 computer with the card inserted. Check under **SD card** that the card is selected, untick the sets that are not wanted — pico-outrun needs only **OutRun** — and select **Install**. `updateAll` takes `outrun.zip` from the folder chosen under **Zip folder**, or downloads it when it is not there, and writes the ROM set into `/roms/ORUN` under the file names the application expects. Windows may report that the program is not signed: select **More info**, then **Run anyway**. On Linux or macOS, use the Python version from [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader/tree/main/updateAll) instead: `python3 updateAll.py --core outrun --sd <path of the card>`. The ROM set is not part of this project, and holding the rights to it is the user's responsibility; [Game data](#game-data) describes how to use only a zip you already have, or how to copy the files by hand.
 4. **Run it.** Insert the card and power on the board. The application builds the game data from the ROM set in PSRAM, which takes a few seconds and shows a progress bar, and then starts the game in attract mode. Press **Start** to play.
@@ -42,6 +42,21 @@ With the ROM set on the SD card, the game data is prepared again every time the 
 ***
 
 ## Screenshots
+
+The [graphical menu](#graphical-menu) of the program:
+
+<table>
+  <tr>
+    <td><img width="250" alt="The splash screen, with an arcade cabinet and the credits" src="docs/screenshots/menu-splash.png" /></td>
+    <td><img width="250" alt="The settings menu over a running game" src="docs/screenshots/menu-settings.png" /></td>
+    <td><img width="250" alt="The settings for the sound and the menu" src="docs/screenshots/menu-settings2.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Splash screen</td>
+    <td align="center">Settings over the running game</td>
+    <td align="center">More settings</td>
+  </tr>
+</table>
 
 The game as the port draws it, at twice the original 320x224 resolution. On the board the picture is centred in the 320x240 display, with eight blank lines above and below it. The pictures were captured with the [host-side test harness](#host-side-test-harness), which runs the same engine and game data as the firmware.
 
@@ -259,7 +274,7 @@ Files can be added or removed later without taking the card out of the board; se
 
 ## Graphical menu
 
-<img src="docs/screenshots/graphical-menu.png" alt="The splash screen, the settings over a running game, the settings of the menu and a message in the Light theme">
+<img src="docs/screenshots/graphical-menu.png" alt="The splash screen, the settings over a running game, the settings of the menu and a message about the game files">
 
 - The settings and the messages have the same look, with the colors selected with **Theme** in the settings menu: *Dark*, *Light* or *NES grey*. The settings open in a panel; during a game, the game remains visible around and through it.
 - Changed settings are saved when the settings are closed, also when that is done with an entry such as *Reset Game*. **UNDO** takes back the changes made since the settings were opened, and **DEFAULT** restores the default values; SELECT goes to these two buttons. A change that restarts the board asks for confirmation first.
